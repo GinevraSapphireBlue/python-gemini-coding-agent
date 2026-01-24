@@ -1,17 +1,32 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+import argparse
 
 def main():
     print("Hello from python-gemini-coding-agent!")
     load_dotenv()
     
+    # Get Gemini Client
     api_key = os.environ.get("GEMINI_API_KEY")
     if api_key is None:
         raise Exception('No API Key found')
-    
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(model='gemini-2.5-flash', contents='Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum.')
+
+    # Get prompt from cmd arguments
+    parser = argparse.ArgumentParser(description="Gemini Chatbot")
+    parser.add_argument('user_prompt', type=str, help='User prompt for Gemini query')
+    args = parser.parse_args()
+
+    # Call Gemini with provided prompt or default
+    response = client.models.generate_content(model='gemini-2.5-flash', contents=args.user_prompt)
+    
+    if response.usage_metadata is None:
+        raise RuntimeError('Gemini API request failed')
+    print(f"User prompt: {args.user_prompt}")
+    print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+    print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+    print("Response: ")
     print(response.text)
 
 if __name__ == "__main__":
