@@ -1,7 +1,8 @@
 import os
+import argparse
 from dotenv import load_dotenv
 from google import genai
-import argparse
+from google.genai import types
 
 def main():
     print("Hello from python-gemini-coding-agent!")
@@ -18,8 +19,11 @@ def main():
     parser.add_argument('user_prompt', type=str, help='User prompt for Gemini query')
     args = parser.parse_args()
 
+    # List holding messages in conversation
+    messages = [types.Content(role='user', parts=[types.Part(text=args.user_prompt)])]
+
     # Call Gemini with provided prompt or default
-    response = client.models.generate_content(model='gemini-2.5-flash', contents=args.user_prompt)
+    response = client.models.generate_content(model='gemini-2.5-flash', contents=messages)
     
     if response.usage_metadata is None:
         raise RuntimeError('Gemini API request failed')
