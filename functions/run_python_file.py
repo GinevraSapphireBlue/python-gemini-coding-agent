@@ -1,5 +1,6 @@
 import os
 import subprocess
+from google.genai import types
 
 def run_python_file(working_directory, file_path, args=None):
     # Get absolute paths
@@ -46,3 +47,20 @@ def run_python_file(working_directory, file_path, args=None):
     except Exception as e:
         return f"Error: executing Python file: {e}"
     
+schema_run_python_file = types.FunctionDeclaration(
+    name='run_python_file',
+    description='Runs specified python file in a new subprocess, restricted to context of working directory',
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            'file_path': types.Schema(
+                type=types.Type.STRING,
+                description='File name or file path of python script to execute, relative to the working directory',
+            ),
+            'args': types.Schema(
+                type=types.Type.ARRAY,
+                description='Arguments to provide python script being executed'
+            )
+        },
+    ),
+)
