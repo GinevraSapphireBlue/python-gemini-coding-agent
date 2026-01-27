@@ -1,1 +1,2 @@
 MAX_READ_LENGTH = 10000
+MODEL_VERSION = 'gemini-3-flash'
