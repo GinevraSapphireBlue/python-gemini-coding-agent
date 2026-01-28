@@ -22,12 +22,16 @@ def call_function(function_call, verbose=False):
         args = dict(function_call.args) if function_call.args else {}
         args['working_directory'] = './calculator'
         function_result = function_to_execute(**args)
+        if isinstance(function_result, dict) or isinstance(function_result, list):
+            formatted_result = {'items': function_result}
+        else:
+            formatted_result = {'result': function_result}
         return types.Content(
             role='tool',
             parts=[
                 types.Part.from_function_response(
                     name=function_call.name,
-                    response={'result': function_result},
+                    response=formatted_result,
                 )
         ])
     else:

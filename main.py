@@ -1,11 +1,12 @@
 import os
+import sys
 import argparse
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from prompts import system_prompt
 from callable_functions import available_functions, call_function
-from config import MODEL_VERSION
+from config import MODEL_VERSION, MAX_NUMBER_OF_ITERATIONS
 
 def main():
     print('Hello from python-gemini-coding-agent!')
@@ -17,7 +18,7 @@ def main():
         raise Exception('No API Key found')
     client = genai.Client(api_key=api_key)
 
-    # Get prompt from cmd arguments
+    # Get prompt and verbose flag from cmd arguments
     parser = argparse.ArgumentParser(description="Gemini Chatbot")
     parser.add_argument('user_prompt', type=str, help='User prompt for Gemini query')
     parser.add_argument('--verbose', action='store_true', help='Enable verbose output')
@@ -25,16 +26,32 @@ def main():
 
     # List holding messages in conversation
     messages = [types.Content(role='user', parts=[types.Part(text=args.user_prompt)])]
-       
-    # Call Gemini with provided prompt
-    response = create_model_response(client, messages)
-    # Print model response
-    print_model_response(response, args.verbose, args.user_prompt)
 
-    # Call functions in response's execution plan
-    functions_results = call_functions_from_response(response, args.verbose)
+    final_solution_found = False
+    for _ in range(MAX_NUMBER_OF_ITERATIONS):
+        # Call Gemini with provided prompt
+        response = generate_model_response(client, messages)
 
-def create_model_response(client, messages):
+        # Add model responses to messages
+        if response.candidates and len(response.candidates) > 0:
+            for model_response in response.candidates:
+                messages.append(model_response.content)
+
+        # Print model response
+        final_solution_found = print_model_response(response, args.verbose, args.user_prompt)
+        if final_solution_found:
+            break
+
+        # Call functions in response's execution plan
+        functions_results = call_functions_from_response(response, args.verbose)
+        messages.append(types.Content(role='user', parts=functions_results))
+
+    if not final_solution_found:
+        print(F'Maximum number of allowed iterations ({MAX_NUMBER_OF_ITERATIONS}) was reached before final solution was found')
+        sys.exit(1)
+        
+
+def generate_model_response(client, messages):
     response = client.models.generate_content(model=MODEL_VERSION,
                                               contents=messages,
                                               config=types.GenerateContentConfig(
@@ -48,6 +65,7 @@ def create_model_response(client, messages):
     return response
 
 def print_model_response(response, verbose, user_prompt):
+    final_solution_found = False
     if verbose:
         print(f'User prompt: {user_prompt}')
         print(f'Prompt tokens: {response.usage_metadata.prompt_token_count}')
@@ -55,6 +73,8 @@ def print_model_response(response, verbose, user_prompt):
     print('Response: ')
     if not response.function_calls or len(response.function_calls) == 0: # If no function execution plan in response
         print(response.text)
+        final_solution_found = True
+    return final_solution_found
 
 def call_functions_from_response(response, verbose):
     functions_results = []
@@ -69,7 +89,7 @@ def call_functions_from_response(response, verbose):
         if not function_call_result.parts[0].function_response.response:
             raise Exception(f'Function {function_call.name}({function_call.args}) returned no response')
         # Save function result into list
-        functions_results.append(function_call_result.parts[0].function_response.response)
+        functions_results.append(function_call_result.parts[0])
         if verbose:
             print(f'-> {function_call_result.parts[0].function_response.response}')
     return functions_results
