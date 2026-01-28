@@ -20,11 +20,16 @@ def get_files_info(working_directory, directory="."):
     except Exception as e:
         return f"Error: {e}"
         
-    dir_contents = ''
+    dir_contents = []
     for file in os.listdir(target_dir_abspath):
         try:
             file_path = os.path.join(target_dir_abspath, file)
-            dir_contents += f"- {file}: file_size={os.path.getsize(file_path)} bytes, is_dir={os.path.isdir(file_path)}\n"
+            file_info = {
+                'name': file,
+                'file_size': os.path.getsize(file_path),
+                'is_dir': os.path.isdir(file_path)
+            }
+            dir_contents.append(file_info)  
         except Exception as e:
             return f"Error: {e}"
     return dir_contents
